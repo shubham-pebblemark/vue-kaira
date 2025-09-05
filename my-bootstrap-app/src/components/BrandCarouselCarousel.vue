@@ -1,0 +1,264 @@
+<template>
+  <section class="carousel-section">
+    <div class="container position-relative">
+      <div class="carousel-container" @mouseenter="pauseAutoplay" @mouseleave="startAutoplay">
+        <!-- Carousel wrapper -->
+        <div class="carousel-wrapper overflow-hidden">
+          <div
+            class="d-flex transition"
+            :style="{
+              transform: `translateX(-${translateX}%)`,
+              width: `${visibleItems.length * (100 / itemsPerPage)}%`,
+            }"
+          >
+            <div
+              class="carousel-item-wrapper image-zoom-effect"
+              v-for="(item, index) in visibleItems"
+              :key="index"
+              :style="{ width: `${100 / visibleItems.length}%` }"
+            >
+              <div class="card bg-transparent border-0 h-100">
+                <div class="image-holder">
+                  <img
+                    :src="getImage(item.image)"
+                    class="card-img-top rounded carousel-image"
+                    :alt="item.title"
+                  />
+                </div>
+                <!-- <div class="card-body px-0">
+                  <h5 class="fw-semibold text-uppercase mb-2">{{ item.title }}</h5>
+                  <p class="text-muted small mb-2">{{ item.description }}</p>
+                  <a href="#" class="text-decoration-underline small">DISCOVER NOW</a>
+                </div> -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arrows -->
+        <button class="carousel-arrow start" @click="prevSlide">
+          <i class="bi bi-arrow-left"></i>
+        </button>
+        <button class="carousel-arrow end" @click="nextSlide">
+          <i class="bi bi-arrow-right"></i>
+        </button>
+
+        <div class="dots-container d-flex justify-content-center mt-4">
+          <button
+            v-for="n in totalPages"
+            :key="n"
+            class="dot"
+            :class="{ active: n - 1 === activePage }"
+            @click="goToSlide(n - 1)"
+          ></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+
+const props = defineProps({
+  products: {
+    type: Array,
+    default: () => [
+      { image: 'banner-image-3.jpg', title: 'Default Product', description: 'Fallback product.' },
+    ],
+  },
+})
+
+const currentIndex = ref(0)
+const itemsPerPage = ref(3)
+
+const updateItemsPerPage = () => {
+  const width = window.innerWidth
+  if (width < 576) {
+    itemsPerPage.value = 3
+  } else if (width < 992) {
+    itemsPerPage.value = 4
+  } else {
+    itemsPerPage.value = 5
+  }
+}
+
+const visibleItems = computed(() => {
+  const result = []
+  for (let i = 0; i < props.products.length; i++) {
+    const index = (currentIndex.value + i) % props.products.length
+    result.push(props.products[index])
+  }
+  return result.slice(0, itemsPerPage.value + 2)
+})
+
+const translateX = computed(() => {
+  return (100 / visibleItems.value.length) * 0
+})
+
+const nextSlide = () => {
+  currentIndex.value = (currentIndex.value + 1) % props.products.length
+}
+
+const prevSlide = () => {
+  currentIndex.value = (currentIndex.value - 1 + props.products.length) % props.products.length
+}
+
+const getImage = (img) => {
+  return new URL(`../assets/images/${img}`, import.meta.url).href
+}
+
+onMounted(() => {
+  updateItemsPerPage()
+  window.addEventListener('resize', updateItemsPerPage)
+  // for autoplay state
+  autoplayInterval = setInterval(() => {
+    nextSlide()
+  }, 1000) // 3 seconds
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', updateItemsPerPage)
+  // for autoplay state
+  clearInterval(autoplayInterval)
+})
+
+// for dots
+const totalPages = computed(() => {
+  return Math.ceil(props.products.length / itemsPerPage.value)
+})
+
+const activePage = computed(() => {
+  return Math.floor(currentIndex.value / 1) % totalPages.value
+})
+
+const goToSlide = (pageIndex) => {
+  currentIndex.value = pageIndex
+}
+
+// Add autoplay state
+let autoplayInterval = null
+const pauseAutoplay = () => clearInterval(autoplayInterval)
+const startAutoplay = () => {
+  clearInterval(autoplayInterval)
+  autoplayInterval = setInterval(() => {
+    nextSlide()
+  }, 1000)
+}
+</script>
+
+<style scoped>
+.carousel-section {
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+
+  position: relative;
+  overflow: visible;
+}
+
+.carousel-container {
+  margin-top: 3rem;
+  position: relative;
+  overflow: visible;
+}
+
+.carousel-wrapper {
+  width: 100%;
+  overflow: hidden;
+}
+
+.transition {
+  transition: transform 0.5s ease-in-out;
+}
+
+.carousel-item-wrapper {
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+
+.carousel-image {
+  height: auto;
+  object-fit: cover;
+}
+
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  /*  background-color: #fff; */
+
+  border: none;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 50%;
+  padding: 0.5rem 0.7rem;
+  font-size: 1.2rem;
+  z-index: 10;
+}
+
+.carousel-arrow.start {
+  left: -60px;
+}
+
+.carousel-arrow.end {
+  right: -60px;
+}
+.image-holder {
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  transform: scale(1);
+  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.image-zoom-effect img {
+  transform: scale(1);
+  will-change: transform;
+  z-index: 0;
+  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.image-zoom-effect:hover .image-holder {
+  transform: scale(0.95);
+}
+.image-zoom-effect:hover img {
+  transform: scale(1.2);
+}
+
+/*for dots*/
+.dots-container .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: indianred;
+  margin: 0 6px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.dots-container .dot.active {
+  background-color: #333;
+}
+/* For Medium Screen Size  */
+@media screen and (min-width: 768px) and (max-width: 991px) {
+}
+/* For Small Screen Size  */
+@media screen and (min-width: 576px) and (max-width: 767px) {
+  .carousel-arrow.start {
+    left: 10px;
+  }
+
+  .carousel-arrow.end {
+    right: 10px;
+  }
+}
+/* For Mobile Screen Size  */
+@media screen and (max-width: 575px) {
+  .carousel-arrow.start {
+    left: 10px;
+  }
+
+  .carousel-arrow.end {
+    right: 10px;
+  }
+}
+</style>
